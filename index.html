@@ -77,7 +77,8 @@
   .chip{font-size:13px;color:#3a3a3e;background:rgba(255,255,255,.6);
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--card-brd);
     padding:8px 15px;border-radius:30px;display:inline-flex;gap:8px;align-items:center;text-decoration:none;transition:.2s}
-  a.chip:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--shadow-hover)}
+  button.chip{font:inherit;font-size:13px;cursor:pointer}
+  a.chip:hover,button.chip:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--shadow-hover)}
 
   /* Stats */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:44px 0}
@@ -277,8 +278,8 @@
   <p class="tagline" data-en>20 years of retail &amp; commercial management, now fully reskilling into AI engineering. I design and ship real-world <b>business</b> applications — from prototype to deployment.</p>
 
   <div class="contacts">
-    <a class="chip" href="mailto:sdelestre@me.com">✉ sdelestre@me.com</a>
-    <a class="chip" href="tel:+33671753132">📱 06 71 75 31 32</a>
+    <button type="button" class="chip" id="mailChip" onclick="reveal('mailChip')"><span data-fr>✉ Afficher mon email</span><span data-en>✉ Show my email</span></button>
+    <button type="button" class="chip" id="telChip" onclick="reveal('telChip')"><span data-fr>📱 Afficher mon numéro</span><span data-en>📱 Show my number</span></button>
     <span class="chip">📍 France</span>
     <a class="chip" href="https://github.com/delestrestd" target="_blank">🐙 github.com/delestrestd</a>
   </div>
@@ -560,6 +561,29 @@ function setLang(l){
   renderProjects();renderSkills();renderXp();
 }
 function animBars(){document.querySelectorAll('.fill').forEach(f=>{f.style.width=f.dataset.w})}
+
+/* ---------- Coordonnees masquees ---------- */
+/* Ni l'email ni le numero ne sont ecrits en clair dans le source : les
+   robots qui aspirent les coordonnees pour revendre des listes de
+   demarchage ne les trouvent pas. Un clic affiche, un second copie
+   (plus fiable que mailto:/tel:, qui exigent une appli configuree).
+   L'export PDF les revele pour que le document imprime reste complet. */
+const CONTACT={
+  mailChip:{v:"c2RlbGVzdHJlQG1lLmNvbQ==",ic:"✉",fmt:s=>s},
+  telChip :{v:"MDY3MTc1MzEzMg==",     ic:"📱",fmt:s=>s.replace(/(\d{2})(?=\d)/g,'$1 ')}
+};
+const shownC={};
+function cVal(id){return CONTACT[id].fmt(atob(CONTACT[id].v))}
+function cShow(id){shownC[id]=true;document.getElementById(id).innerHTML=CONTACT[id].ic+' '+cVal(id)}
+function reveal(id){
+  const el=document.getElementById(id), en=curLang()==='en';
+  if(!shownC[id]){cShow(id);el.title=en?'Click to copy':'Cliquer pour copier';return}
+  navigator.clipboard?.writeText(cVal(id)).then(()=>{
+    el.innerHTML='✓ '+(en?'copied':'copié');
+    setTimeout(()=>cShow(id),1400);
+  });
+}
+window.addEventListener('beforeprint',()=>{for(const id in CONTACT)if(!shownC[id])cShow(id)});
 renderProjects();renderSkills();renderXp();
 window.addEventListener('load',()=>setTimeout(animBars,300));
 </script>
